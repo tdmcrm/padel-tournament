@@ -220,7 +220,7 @@ function sides(m){return {A:resolve(m.a),B:resolve(m.b)};}
 const nameOf=s=>s.team?s.team.name:s.label;
 
 /* ---------- standings ---------- */
-function groupNames(){return [...new Set(S.teams.map(t=>t.group))].sort();}
+function groupNames(){return [...new Set(S.teams.map(t=>t.group).filter(Boolean))].sort();}
 function standings(){
   const out={};
   groupNames().forEach(g=>{
@@ -364,7 +364,7 @@ function matchCard(m){
 }
 const byOrder=(a,b)=>a.order-b.order;
 function champion(){
-  const f=S.matches.find(m=>m.stage==='ko'&&m.label==='Final');if(!f)return null;
+  const f=S.matches.find(m=>(m.stage==='ko'||m.stage==='manual')&&m.label.trim().toLowerCase()==='final');if(!f)return null;
   const sc=getScore(f);if(!sc.done)return null;
   const r=resolve({t:'win',m:f.id});return r.team||null;
 }
@@ -407,6 +407,11 @@ function vSched(){
 }
 function vBracket(){
   const ko=S.matches.filter(m=>m.stage==='ko');
+  const man=S.matches.filter(m=>m.stage==='manual').sort(byOrder);
+  if(!ko.length&&man.length){
+    const cols=[];man.forEach(m=>{const k=m.time||'Pertandingan';let c=cols.find(x=>x.k===k);if(!c){c={k,ms:[]};cols.push(c);}c.ms.push(m);});
+    return '<div class="bracket">'+cols.map(c=>'<div class="bcol"><h3>'+esc(c.k)+'</h3>'+c.ms.map(matchCard).join('')+'</div>').join('')+'</div>';
+  }
   if(!ko.length)return '<div class="empty">Bagan gugur akan muncul setelah panitia membuatnya.</div>';
   const rounds={};ko.forEach(m=>{(rounds[m.round]=rounds[m.round]||[]).push(m);});
   const keys=Object.keys(rounds).map(Number).sort((a,b)=>a-b);
@@ -489,11 +494,20 @@ function vSet(){
   +'<label class="f" for="cSets">Format pertandingan</label><select id="cSets"><option value="1">1 set per pertandingan</option><option value="3">Best of 3 set</option></select>'
   +'</div>'
   +'<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Tim / pasangan</h3>'
-  +'<label class="f" for="bulk">Tambah tim, satu per baris dengan format <b>Grup: Nama pasangan</b></label>'
-  +'<textarea id="bulk" placeholder="A: Budi / Andi&#10;A: Citra / Dewi&#10;B: Eko / Fajar&#10;B: Gita / Hana"></textarea>'
+  +'<label class="f" for="bulk">Tambah tim, satu per baris: <b>Nama pasangan</b> (untuk pertandingan manual) atau <b>Grup: Nama pasangan</b> (untuk sistem grup)</label>'
+  +'<textarea id="bulk" placeholder="Budi / Andi&#10;Citra / Dewi&#10;atau dengan grup:&#10;A: Eko / Fajar"></textarea>'
   +'<div class="btns"><button class="btn" data-act="addTeams">Tambah tim</button></div>'
   +'<div id="teamList" class="tl"></div></div>'
-  +'<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Jadwal & bagan</h3>'
+  +'<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Pertandingan manual</h3>'
+  +'<div class="note" style="margin:0 0 6px">Atur sendiri siapa melawan siapa. Untuk babak berikutnya, pilih <b>Pemenang</b> atau <b>Kalah</b> dari pertandingan sebelumnya; nama otomatis terisi setelah pertandingan itu selesai. Beri nama <b>Final</b> pada pertandingan puncak agar juara tampil di Beranda.</div>'
+  +'<label class="f" for="mLabel">Nama pertandingan</label><input type="text" id="mLabel" placeholder="mis. Semifinal 1">'
+  +'<div class="inline"><div style="flex:1;min-width:120px"><label class="f" for="mTime">Sesi / waktu</label><input type="text" id="mTime" placeholder="mis. Sesi 3"></div>'
+  +'<div style="flex:1;min-width:120px"><label class="f" for="mCourt">Lapangan</label><select id="mCourt"><option>Lapangan 1</option><option>Lapangan 2</option></select></div></div>'
+  +'<label class="f" for="mA">Tim A</label><select id="mA"></select>'
+  +'<label class="f" for="mB">Tim B</label><select id="mB"></select>'
+  +'<div class="btns"><button class="btn" data-act="addMatch">Tambah pertandingan</button></div>'
+  +'<div id="manList" class="tl"></div></div>'
+  +'<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Jadwal & bagan (sistem grup)</h3>'
   +'<div class="btns"><button class="btn" data-act="genGroup">1. Buat jadwal grup</button><button class="btn" data-act="genKO">2. Buat bagan gugur</button></div>'
   +'<div class="note">Langkah 2 dilakukan setelah babak grup selesai atau kapan saja; peserta bagan terisi otomatis dari klasemen begitu semua pertandingan grup selesai.</div>'
   +'<div class="btns"><button class="btn dan" data-act="wipeMatches">Hapus semua jadwal & skor</button><button class="btn dan" data-act="wipeAll">Hapus semua data</button></div>'
@@ -502,8 +516,9 @@ function vSet(){
 }
 function updSetDyn(){
   const tl=$('#teamList');if(!tl)return;
-  const gs=groupNames();
-  tl.innerHTML=gs.length?gs.map(g=>'<div style="width:100%"><div class="note" style="margin:8px 0 4px">Grup '+esc(g)+'</div><div class="tl">'+S.teams.filter(t=>t.group===g).map(t=>'<span class="tag">'+esc(t.name)+'<button aria-label="Hapus '+esc(t.name)+'" data-del="'+esc(t.id)+'">&times;</button></span>').join('')+'</div></div>').join(''):'<div class="note">Belum ada tim.</div>';
+  const gs=groupNames();const gsAll=[...new Set(S.teams.map(t=>t.group||''))].sort();
+  tl.innerHTML=gsAll.length?gsAll.map(g=>'<div style="width:100%"><div class="note" style="margin:8px 0 4px">'+(g?'Grup '+esc(g):'Tim')+'</div><div class="tl">'+S.teams.filter(t=>t.group===g).map(t=>'<span class="tag">'+esc(t.name)+'<button aria-label="Hapus '+esc(t.name)+'" data-del="'+esc(t.id)+'">&times;</button></span>').join('')+'</div></div>').join(''):'<div class="note">Belum ada tim.</div>';
+  updManual();
   const q=$('#cQual');if(q&&document.activeElement!==q)q.value=String(S.cfg.qual||2);
   const ss=$('#cSets');if(ss&&document.activeElement!==ss)ss.value=String(S.cfg.sets===3?3:1);
   const st=$('#stat');if(st)st.textContent=S.teams.length+' tim · '+gs.length+' grup · '+S.matches.length+' pertandingan';
@@ -597,13 +612,51 @@ function saveManual(){
   updMatch(S.openId,{manual:sets,pts:''});toast('Skor tersimpan.');
 }
 
+
+function refLabel(r){const x=resolve(r);return nameOf(x);}
+function updManual(){
+  const A=$('#mA'),B=$('#mB'),ml=$('#manList');if(!A||!B||!ml)return;
+  const ms=S.matches.slice().sort(byOrder);
+  const opts=[['','— pilih —']].concat(
+    S.teams.slice().sort((x,y)=>x.n-y.n).map(t=>['t:'+t.id,t.name]),
+    ms.map(m=>['w:'+m.id,'Pemenang: '+m.label+(m.time?' ('+m.time+')':'')]),
+    ms.map(m=>['l:'+m.id,'Kalah: '+m.label+(m.time?' ('+m.time+')':'')]));
+  const sig=opts.map(o=>o[0]+o[1]).join('|');
+  if(A.dataset.sig!==sig){
+    [A,B].forEach(el=>{const v=el.value;el.innerHTML=opts.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join('');el.value=opts.some(o=>o[0]===v)?v:'';el.dataset.sig=sig;});
+  }
+  ml.innerHTML=ms.length?'<div style="width:100%"><div class="note" style="margin:8px 0 4px">Daftar pertandingan</div><div class="tl">'+ms.map(m=>{const d=sides(m);return '<span class="tag">'+esc((m.time?m.time+' · ':'')+(m.court?m.court+' · ':'')+m.label+': '+nameOf(d.A)+' vs '+nameOf(d.B))+'<button aria-label="Hapus '+esc(m.label)+'" data-delm="'+esc(m.id)+'">&times;</button></span>';}).join('')+'</div></div>':'';
+}
+function mkRef(v){
+  if(!v)return null;const k=v.slice(0,2),id=v.slice(2);
+  if(k==='t:')return S.tmap[id]?{t:'team',id}:null;
+  if(k==='w:'&&S.mmap[id])return {t:'win',m:id};
+  if(k==='l:'&&S.mmap[id])return {t:'lose',m:id};
+  return null;
+}
+async function addMatch(){
+  const a=mkRef($('#mA').value),b=mkRef($('#mB').value);
+  if(!a||!b){toast('Pilih Tim A dan Tim B.');return;}
+  if(JSON.stringify(a)===JSON.stringify(b)){toast('Tim A dan Tim B tidak boleh sama.');return;}
+  const order=Math.max(0,...S.matches.map(m=>m.order||0))+1;
+  const label=$('#mLabel').value.trim()||('Pertandingan '+order);
+  const m={id:uid(),stage:'manual',group:'',round:0,idx:order,order,label,a,b,pts:'',manual:null,court:$('#mCourt').value,time:$('#mTime').value.trim()};
+  if(await setDoc('matches/'+m.id,m)){$('#mLabel').value='';toast('Pertandingan ditambahkan.');}
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-tab],[data-match],[data-filter],[data-act],[data-del]');
+  const t=e.target.closest('[data-tab],[data-match],[data-filter],[data-act],[data-del],[data-delm]');
   if(!t)return;
   if(t.dataset.tab){S.tab=t.dataset.tab;refresh();window.scrollTo(0,0);return;}
   if(t.dataset.filter){S.filter=t.dataset.filter;refresh();return;}
   if(t.dataset.match){openMatch(t.dataset.match);return;}
+  if(t.dataset.delm){
+    const mm=S.mmap[t.dataset.delm];if(!mm)return;
+    const dep=S.matches.some(x=>(x.a&&x.a.m===mm.id)||(x.b&&x.b.m===mm.id));
+    if(!(await ask('Hapus "'+mm.label+'"'+(dep?' (ada pertandingan lain yang bergantung padanya)':'')+' beserta skornya?','Hapus')))return;
+    await delDoc('matches/'+mm.id);return;
+  }
   if(t.dataset.del){
     const tm=S.tmap[t.dataset.del];if(!tm)return;
     if(S.matches.some(m=>m.stage==='group')&&!(await ask('Menghapus "'+tm.name+'" saat jadwal sudah ada akan membuat jadwal tidak sinkron. Hapus tim ini dan buat ulang jadwal setelahnya?','Hapus tim')))return;
@@ -624,12 +677,13 @@ document.addEventListener('click',async e=>{
   if(a==='addTeams'){
     const lines=$('#bulk').value.split('\n').map(x=>x.trim()).filter(Boolean);
     const add=[],bad=[];
-    lines.forEach((l,li)=>{const i=l.indexOf(':');if(i<1||!l.slice(i+1).trim()){bad.push(l);return;}add.push({id:uid(),n:Date.now()*100+li,group:l.slice(0,i).trim().toUpperCase(),name:l.slice(i+1).trim()});});
-    if(bad.length){toast('Format salah di baris: "'+bad[0]+'". Gunakan Grup: Nama pasangan.');return;}
+    lines.forEach((l,li)=>{const i=l.indexOf(':');if(i<0){add.push({id:uid(),n:Date.now()*100+li,group:'',name:l});return;}if(i<1||!l.slice(i+1).trim()){bad.push(l);return;}add.push({id:uid(),n:Date.now()*100+li,group:l.slice(0,i).trim().toUpperCase(),name:l.slice(i+1).trim()});});
+    if(bad.length){toast('Format salah di baris: "'+bad[0]+'". Gunakan Nama pasangan, atau Grup: Nama pasangan.');return;}
     if(!add.length){toast('Isi daftar tim dulu.');return;}
     for(const x of add)await setDoc('teams/'+x.id,x);
     $('#bulk').value='';toast(add.length+' tim ditambahkan.');return;
   }
+  if(a==='addMatch'){await addMatch();return;}
   if(a==='genGroup'){await genGroup();return;}
   if(a==='genKO'){await genKO();return;}
   if(a==='wipeMatches'){if(await ask('Hapus semua jadwal, bagan, dan skor? Daftar tim tetap ada.','Hapus')){await clearMatches();toast('Jadwal dihapus.');}return;}
@@ -805,7 +859,7 @@ async function start(){
   refresh();
   const timer=setTimeout(()=>{if(Object.keys(S.loaded).length<4){S.err=S.remote?'Belum bisa membaca data dari GitHub. Periksa internet atau pengaturan GH_REPO.':'Data belum termuat. Muat ulang halaman.';refresh();}},10000);
   let db=null;if(GH_REPO){db=githubDB(GH_REPO,GH_BRANCH,GH_FILE);S.remote=true;db.onStatus=()=>refresh();db.onError=e=>denied(e);}else{db=localDB();S.local=true;}
-  if(S.local)try{if(!localStorage.getItem('padel-seeded-v1')&&!Object.keys(db._dump()).length){db._restore({"teams":{"seed-a1":{"id":"seed-a1","n":1,"group":"A","name":"Kang Aviv / Mita Maulia"},"seed-a2":{"id":"seed-a2","n":2,"group":"A","name":"Yohanes Dunan / Sabrina Bintang Amalia Tusyifa"},"seed-a3":{"id":"seed-a3","n":3,"group":"A","name":"Febri Arianto / Shofia"},"seed-a4":{"id":"seed-a4","n":4,"group":"A","name":"M Henra Dharmawan, S.E. / Assyfa Dira Abigail"},"seed-b5":{"id":"seed-b5","n":5,"group":"B","name":"Bro Gilang / Bintang Puji Anggraini"},"seed-b6":{"id":"seed-b6","n":6,"group":"B","name":"Wayan Rendi / Tika Anita Noverda"},"seed-b7":{"id":"seed-b7","n":7,"group":"B","name":"Alfusori / Desmiati"},"seed-b8":{"id":"seed-b8","n":8,"group":"B","name":"Ihan Apriadi / Zalfa"}},"config":{"main":{"name":"Media Partner Padel Tournament","golden":true,"qual":2,"third":false,"sets":1}}});localStorage.setItem('padel-seeded-v1','1');}}catch(_){}
+  if(S.local)try{if(!localStorage.getItem('padel-seeded-v1')&&!Object.keys(db._dump()).length){db._restore({"teams":{"seed-t1":{"id":"seed-t1","n":1,"group":"","name":"Aviv / Mita"},"seed-t2":{"id":"seed-t2","n":2,"group":"","name":"Yohanes / Sabrina"},"seed-t3":{"id":"seed-t3","n":3,"group":"","name":"Zulfa / Wayan"},"seed-t4":{"id":"seed-t4","n":4,"group":"","name":"Gilang / Bintang"},"seed-t5":{"id":"seed-t5","n":5,"group":"","name":"Fernando / Febri"},"seed-t6":{"id":"seed-t6","n":6,"group":"","name":"Al / Bu Desmi"}},"matches":{"seed-m1":{"id":"seed-m1","stage":"manual","group":"","round":0,"idx":1,"order":1,"label":"Pertandingan 1","a":{"t":"team","id":"seed-t1"},"b":{"t":"team","id":"seed-t2"},"pts":"","manual":null,"court":"Lapangan 1","time":"Sesi 1"},"seed-m2":{"id":"seed-m2","stage":"manual","group":"","round":0,"idx":2,"order":2,"label":"Pertandingan 2","a":{"t":"team","id":"seed-t3"},"b":{"t":"team","id":"seed-t4"},"pts":"","manual":null,"court":"Lapangan 2","time":"Sesi 1"},"seed-m3":{"id":"seed-m3","stage":"manual","group":"","round":0,"idx":3,"order":3,"label":"Pertandingan 3","a":{"t":"team","id":"seed-t5"},"b":{"t":"team","id":"seed-t6"},"pts":"","manual":null,"court":"Lapangan 1","time":"Sesi 2"}},"config":{"main":{"name":"Media Partner Padel Tournament","golden":true,"qual":2,"third":false,"sets":1}}});localStorage.setItem('padel-seeded-v1','1');}}catch(_){}
   if(!db){clearTimeout(timer);S.err='Masuk ke akun Claude untuk melihat dashboard ini.';refresh();return;}
   S.db=db;
   const onErr=e=>{S.err='Gagal memuat data.';console.warn(e);refresh();};
