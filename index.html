@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Padel Tournament (Offline)</title>
+<style>
+:root{--bg:#0a1628;--card:#12233d;--card2:#182d4d;--line:#24406a;--tx:#e9f0fb;--mut:#93a8ca;--acc:#c8f031;--acc-tx:#0a1628;--live:#ff5a5f;--ok:#46d39a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 14px 60px}
+header{padding:18px 0 10px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+h1{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:13px;margin-top:3px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.dot.off{background:var(--mut)}
+.mode{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px;user-select:none}
+.mode.on{background:var(--acc);color:var(--acc-tx);border-color:var(--acc);font-weight:600}
+nav{display:flex;gap:6px;overflow-x:auto;padding:6px 0 12px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line);margin-bottom:14px}
+nav button{background:transparent;border:1px solid transparent;border-radius:999px;padding:8px 16px;color:var(--mut);cursor:pointer;white-space:nowrap;font-weight:500}
+nav button.on{background:var(--card2);color:var(--tx);border-color:var(--line)}
+nav button.on::after{content:"";display:block;height:2px;background:var(--acc);border-radius:2px;margin-top:3px}
+h2{font-size:15px;margin:22px 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.mc{cursor:pointer;transition:border-color .15s,transform .15s}
+.mc:hover{border-color:var(--acc)}
+.mc:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mc-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin-bottom:8px;gap:8px}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mut);letter-spacing:.04em;white-space:nowrap}
+.badge.live{background:var(--live);color:#fff}
+.badge.done{background:#1d4a3b;color:var(--ok)}
+.row{display:flex;align-items:center;gap:6px;padding:5px 0}
+.row .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+.row .nm.ph{color:var(--mut);font-style:italic;font-weight:400}
+.row.win .nm{color:var(--acc);font-weight:700}
+.cell{min-width:26px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;padding:2px 4px;border-radius:6px;background:var(--card2)}
+.cell.w{background:var(--acc);color:var(--acc-tx)}
+.cell.cur{outline:1px solid var(--live)}
+.cell.pt{background:var(--live);color:#fff;min-width:34px}
+sup{font-size:.65em;margin-left:1px}
+.meta{font-size:12px;color:var(--mut);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 5px;text-align:center;font-variant-numeric:tabular-nums}
+th{color:var(--mut);font-weight:600;font-size:12px;border-bottom:1px solid var(--line)}
+td:nth-child(2),th:nth-child(2){text-align:left;width:100%}
+tr.q td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+td b{color:var(--acc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--mut)}
+.chip.on{background:var(--acc);color:var(--acc-tx);border-color:var(--acc);font-weight:600}
+.champ{background:linear-gradient(135deg,#2c3f0a,#12233d);border:1px solid var(--acc);border-radius:14px;padding:16px;margin-bottom:14px}
+.champ small{color:var(--acc);letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.champ div{font-size:22px;font-weight:800;margin-top:2px}
+.empty{color:var(--mut);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+.bracket{display:flex;gap:18px;overflow-x:auto;padding-bottom:10px;align-items:stretch}
+.bcol{display:flex;flex-direction:column;justify-content:space-around;gap:12px;min-width:250px;flex:1}
+.bcol h3{margin:0 0 2px;font-size:13px;color:var(--acc);text-transform:uppercase;letter-spacing:.08em}
+.btn{background:var(--acc);color:var(--acc-tx);border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line);font-weight:600}
+.btn.dan{background:#5a1f2a;color:#ffd5d9;border:1px solid #8a2f3d}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input[type=text],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+textarea{min-height:130px;resize:vertical}
+.inline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inline label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--tx)}
+.tl{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 12px;font-size:13px;display:flex;gap:6px;align-items:center}
+.tag button{background:none;border:0;color:var(--mut);cursor:pointer;font-size:16px;line-height:1;padding:2px 6px}
+.tag button:hover{color:var(--live)}
+#modal{position:fixed;inset:0;background:rgba(3,8,18,.72);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal.open{display:flex}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:16px}
+@media(min-width:600px){#modal{align-items:center}.sheet{border-radius:18px}}
+.sh-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.big .row{padding:9px 0;font-size:17px}
+.big .cell{min-width:34px;font-size:18px;padding:4px 6px}
+.scorebtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 8px}
+.scorebtns .btn{padding:16px 10px;font-size:15px;overflow-wrap:anywhere}
+.setrow{display:grid;grid-template-columns:44px 1fr 1fr 1fr 1fr;gap:6px;align-items:center;margin:6px 0}
+.setrow input{text-align:center;padding:8px 4px}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--mut);font-weight:600}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--acc);padding:10px 16px;border-radius:12px;z-index:40;max-width:90vw;font-size:14px}
+.err{color:#ffb4ba;font-size:13px;margin-top:6px}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+.scr{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media(max-width:760px){.scr{grid-template-columns:1fr}}
+.pan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;min-height:240px}
+.pan.lv{border-color:var(--live);box-shadow:0 0 0 1px var(--live)}
+.pan .ph1{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;color:var(--mut);font-size:clamp(13px,1.6vw,18px)}
+.pan .ph1 b{color:var(--acc);font-size:clamp(16px,2.4vw,26px);letter-spacing:.04em;text-transform:uppercase}
+.tv .big .row{font-size:clamp(20px,3.4vw,40px);padding:12px 0;gap:10px;border-bottom:1px solid var(--line)}
+.tv .big .row:last-child{border-bottom:0}
+.tv .big .cell{font-size:clamp(24px,4.2vw,52px);min-width:1.7em;padding:4px 8px}
+.pan .nx{margin-top:12px;color:var(--mut);font-size:clamp(13px,1.6vw,18px)}
+body.fs header,body.fs nav{display:none}
+body.fs .wrap{max-width:none;padding-top:14px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title">Padel Tournament</h1>
+      <div class="sub"><span class="dot off" id="dot"></span><span id="subtxt">Memuat…</span></div>
+    </div>
+    <div class="mode" id="modeBtn" role="switch" aria-checked="false" tabindex="0">Mode Panitia</div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="view"></main>
+</div>
+<div id="modal" aria-modal="true" role="dialog"></div>
+<div id="toast" class="toast" style="display:none"></div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+
+const S={db:null,teams:[],matches:[],cfg:{name:'Media Partner Padel Tournament',golden:true,qual:2,third:false,sets:1},
+  tmap:{},mmap:{},tab:'home',admin:false,loaded:{},openId:null,setBuilt:false,filter:'all',err:''};
+
+/* ---------- toast & confirm ---------- */
+let toastT;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',3800);}
+function ask(text,okLabel){
+  return new Promise(res=>{
+    const m=$('#modal');S.prevOpen=S.openId;
+    m.innerHTML='<div class="sheet"><p style="margin-top:0">'+esc(text)+'</p><div class="btns"><button class="btn dan" id="cOk">'+esc(okLabel||'Lanjutkan')+'</button><button class="btn sec" id="cNo">Batal</button></div></div>';
+    m.classList.add('open');
+    const done=v=>{m.classList.remove('open');m.innerHTML='';res(v);if(S.openId&&S.mmap[S.openId])openMatch(S.openId);};
+    $('#cOk').onclick=()=>done(true);$('#cNo').onclick=()=>done(false);
+  });
+}
+
+/* ---------- score engine ---------- */
+const need=()=>S.cfg.sets===3?2:1;
+function newSt(){return {sets:[],ga:0,gb:0,pa:0,pb:0,tb:false,done:false,wa:0,wb:0};}
+function endSet(st,tbOn){
+  st.sets.push({a:st.ga,b:st.gb,tb:tbOn?[st.pa,st.pb]:null});
+  if(st.ga>st.gb)st.wa++;else st.wb++;
+  st.ga=st.gb=st.pa=st.pb=0;st.tb=false;
+  if(st.wa>=need()||st.wb>=need())st.done=true;
+}
+function point(st,ch,golden){
+  const a=ch==='A';
+  if(st.tb){
+    if(a)st.pa++;else st.pb++;
+    if(Math.max(st.pa,st.pb)>=7&&Math.abs(st.pa-st.pb)>=2){if(a)st.ga++;else st.gb++;endSet(st,true);}
+    return;
+  }
+  if(a)st.pa++;else st.pb++;
+  const hi=Math.max(st.pa,st.pb),lo=Math.min(st.pa,st.pb);
+  const gameWon=golden?hi>=4:(hi>=4&&hi-lo>=2);
+  if(!gameWon)return;
+  if(a)st.ga++;else st.gb++;
+  st.pa=st.pb=0;
+  if(Math.max(st.ga,st.gb)>=6&&Math.abs(st.ga-st.gb)>=2){endSet(st,false);}
+  else if(st.ga===6&&st.gb===6){st.tb=true;}
+}
+function replay(pts,golden){const st=newSt();for(const ch of (pts||'')){if(st.done)break;point(st,ch,golden);}return st;}
+function ptsText(st,golden){
+  if(st.tb)return [String(st.pa),String(st.pb)];
+  const pa=st.pa,pb=st.pb;
+  if(pa>=3&&pb>=3){if(golden||pa===pb)return ['40','40'];return pa>pb?['AD','40']:['40','AD'];}
+  const t=['0','15','30','40'];return [t[pa],t[pb]];
+}
+function getScore(m){
+  if(m.manual&&m.manual.length){
+    let wa=0,wb=0;m.manual.forEach(s=>{if(s.a>s.b)wa++;else if(s.b>s.a)wb++;});
+    return {sets:m.manual,cur:null,wa,wb,done:wa>=need()||wb>=need(),started:true,pts:null};
+  }
+  const st=replay(m.pts,S.cfg.golden);
+  return {sets:st.sets,cur:st.done?null:st,wa:st.wa,wb:st.wb,done:st.done,started:!!(m.pts&&m.pts.length),pts:st.done?null:ptsText(st,S.cfg.golden)};
+}
+function statusOf(m){const sc=getScore(m);return sc.done?'done':(sc.started?'live':'sched');}
+
+/* ---------- resolve teams ---------- */
+function seedLabel(r){return r.r===1?'Juara Grup '+r.g:(r.r===2?'Runner-up Grup '+r.g:'Peringkat '+r.r+' Grup '+r.g);}
+function groupsDone(){const g=S.matches.filter(m=>m.stage==='group');return g.length>0&&g.every(m=>getScore(m).done);}
+function resolve(ref,depth){
+  depth=depth||0;if(!ref||depth>6)return {label:'—'};
+  if(ref.t==='team'){const t=S.tmap[ref.id];return t?{team:t}:{label:'Tim dihapus'};}
+  if(ref.t==='seed'){
+    if(groupsDone()){const st=standings()[ref.g];const row=st&&st[ref.r-1];if(row)return {team:row.team};}
+    return {label:seedLabel(ref)};
+  }
+  if(ref.t==='win'||ref.t==='lose'){
+    const m=S.mmap[ref.m];if(!m)return {label:'?'};
+    const sc=getScore(m);
+    if(sc.done){const aWon=sc.wa>sc.wb;const side=((ref.t==='win')===aWon)?m.a:m.b;return resolve(side,depth+1);}
+    return {label:(ref.t==='win'?'Pemenang ':'Kalah ')+m.label};
+  }
+  return {label:'—'};
+}
+function sides(m){return {A:resolve(m.a),B:resolve(m.b)};}
+const nameOf=s=>s.team?s.team.name:s.label;
+
+/* ---------- standings ---------- */
+function groupNames(){return [...new Set(S.teams.map(t=>t.group))].sort();}
+function standings(){
+  const out={};
+  groupNames().forEach(g=>{
+    const rows=S.teams.filter(t=>t.group===g).map(t=>({team:t,p:0,w:0,l:0,sf:0,sa:0,gf:0,ga:0,pts:0}));
+    const byId={};rows.forEach(r=>byId[r.team.id]=r);
+    S.matches.filter(m=>m.stage==='group').forEach(m=>{
+      const sc=getScore(m);if(!sc.done)return;
+      const ra=m.a&&byId[m.a.id],rb=m.b&&byId[m.b.id];if(!ra||!rb)return;
+      ra.p++;rb.p++;ra.sf+=sc.wa;ra.sa+=sc.wb;rb.sf+=sc.wb;rb.sa+=sc.wa;
+      sc.sets.forEach(s=>{ra.gf+=s.a;ra.ga+=s.b;rb.gf+=s.b;rb.ga+=s.a;});
+      if(sc.wa>sc.wb){ra.w++;rb.l++;ra.pts+=2;}else{rb.w++;ra.l++;rb.pts+=2;}
+    });
+    rows.sort((x,y)=>y.pts-x.pts||(y.sf-y.sa)-(x.sf-x.sa)||(y.gf-y.ga)-(x.gf-x.ga)||x.team.name.localeCompare(y.team.name));
+    out[g]=rows;
+  });
+  return out;
+}
+
+/* ---------- db helpers ---------- */
+let wq=Promise.resolve();
+function denied(e){toast('Gagal menyimpan. Akun Anda perlu peran Contributor/Editor dari pemilik halaman.');console.warn(e);}
+function updMatch(id,patch){
+  const m=S.mmap[id];if(!m)return;Object.assign(m,patch);refresh();
+  wq=wq.then(()=>S.db.doc('matches/'+id).update(patch)).catch(async e=>{
+    denied(e);try{const s=await S.db.doc('matches/'+id).get();if(s.exists){Object.assign(m,s.data());refresh();}}catch(_){}
+  });
+  return wq;
+}
+async function setDoc(path,data){try{await S.db.doc(path).set(data);return true;}catch(e){denied(e);return false;}}
+async function delDoc(path){try{await S.db.doc(path).delete();return true;}catch(e){denied(e);return false;}}
+
+/* ---------- generators ---------- */
+function rr(ids){
+  const t=ids.slice();if(t.length%2)t.push(null);
+  const n=t.length,rounds=[];
+  for(let r=0;r<n-1;r++){
+    const ms=[];
+    for(let i=0;i<n/2;i++){const a=t[i],b=t[n-1-i];if(a&&b)ms.push(r%2?[b,a]:[a,b]);}
+    rounds.push(ms);t.splice(1,0,t.pop());
+  }
+  return rounds;
+}
+async function genGroup(){
+  const gs=groupNames();
+  if(!gs.length){toast('Tambahkan tim terlebih dahulu.');return;}
+  if(gs.some(g=>S.teams.filter(t=>t.group===g).length<2)){toast('Setiap grup minimal 2 tim.');return;}
+  if(S.matches.length&&!(await ask('Jadwal yang ada (termasuk bagan dan skor) akan dihapus dan diganti. Lanjutkan?','Ganti jadwal')))return;
+  await clearMatches();
+  const perG=gs.map(g=>rr(S.teams.filter(t=>t.group===g).map(t=>t.id)));
+  const maxR=Math.max(...perG.map(r=>r.length));
+  let order=1;const list=[];
+  for(let r=0;r<maxR;r++)gs.forEach((g,gi)=>{(perG[gi][r]||[]).forEach(p=>{
+    list.push({id:uid(),stage:'group',group:g,round:r+1,order:order++,label:'Grup '+g+' · Ronde '+(r+1),a:{t:'team',id:p[0]},b:{t:'team',id:p[1]},pts:'',manual:null,court:'',time:''});
+  });});
+  list.forEach((m,i)=>{m.court='Lapangan '+(i%2+1);m.time='Sesi '+(Math.floor(i/2)+1);});
+  for(const m of list)await setDoc('matches/'+m.id,m);
+  toast(list.length+' pertandingan grup dibuat.');
+}
+function pairingFor(gs,K){
+  const s=(g,r)=>({t:'seed',g,r});const A=gs[0],B=gs[1],C=gs[2],D=gs[3];
+  if(gs.length===1&&K===2)return [[s(A,1),s(A,2)]];
+  if(gs.length===1&&K===4)return [[s(A,1),s(A,4)],[s(A,2),s(A,3)]];
+  if(gs.length===2&&K===1)return [[s(A,1),s(B,1)]];
+  if(gs.length===2&&K===2)return [[s(A,1),s(B,2)],[s(B,1),s(A,2)]];
+  if(gs.length===2&&K===4)return [[s(A,1),s(B,4)],[s(B,2),s(A,3)],[s(B,1),s(A,4)],[s(A,2),s(B,3)]];
+  if(gs.length===4&&K===2)return [[s(A,1),s(B,2)],[s(C,1),s(D,2)],[s(B,1),s(A,2)],[s(D,1),s(C,2)]];
+  const seeds=[];for(let r=1;r<=K;r++)gs.forEach(g=>seeds.push(s(g,r)));
+  const out=[];for(let i=0;i<seeds.length/2;i++)out.push([seeds[i],seeds[seeds.length-1-i]]);return out;
+}
+async function genKO(){
+  const gs=groupNames(),K=+S.cfg.qual||2,N=gs.length*K;
+  if(!gs.length||!S.matches.some(m=>m.stage==='group')){toast('Buat jadwal grup dulu.');return;}
+  if(N<2||(N&(N-1))!==0){toast('Jumlah tim lolos ('+N+') harus 2, 4, atau 8. Ubah "Lolos per grup" atau jumlah grup.');return;}
+  if(gs.some(g=>S.teams.filter(t=>t.group===g).length<K)){toast('Ada grup dengan tim lebih sedikit dari jumlah yang lolos.');return;}
+  if(S.matches.some(m=>m.stage==='ko')&&!(await ask('Bagan gugur yang ada akan dihapus dan dibuat ulang. Lanjutkan?','Ganti bagan')))return;
+  for(const m of S.matches.filter(m=>m.stage==='ko'))await delDoc('matches/'+m.id);
+  let order=Math.max(0,...S.matches.filter(m=>m.stage==='group').map(m=>m.order))+1;
+  const rounds=[];let cur=pairingFor(gs,K).map((p,i)=>({id:uid(),a:p[0],b:p[1]}));
+  let n=cur.length;
+  const nameFor=(cnt,i)=>cnt===1?'Final':cnt===2?'Semifinal '+(i+1):cnt===4?'Perempat Final '+(i+1):'Babak '+(cnt*2)+' Besar · '+(i+1);
+  let r=1;const all=[];
+  while(true){
+    cur.forEach((m,i)=>{all.push(Object.assign({stage:'ko',group:'',round:r,idx:i,label:nameFor(cur.length,i),pts:'',manual:null,court:'',time:''},m));});
+    rounds.push(cur);
+    if(cur.length===1)break;
+    const nx=[];for(let i=0;i<cur.length;i+=2)nx.push({id:uid(),a:{t:'win',m:cur[i].id},b:{t:'win',m:cur[i+1].id}});
+    cur=nx;r++;
+  }
+  if(S.cfg.third&&rounds.length>=2){
+    const sf=rounds[rounds.length-2];
+    all.push({id:uid(),stage:'ko',group:'',round:rounds.length,idx:-1,label:'Perebutan Juara 3',a:{t:'lose',m:sf[0].id},b:{t:'lose',m:sf[1].id},pts:'',manual:null,court:'',time:''});
+  }
+  all.sort((x,y)=>x.round-y.round||(x.label==='Final'?1:0)-(y.label==='Final'?1:0)||x.idx-y.idx);
+  // juara 3 sebelum final di babak yang sama
+  all.sort((x,y)=>x.round-y.round||((x.label==='Final')-(y.label==='Final')));
+  let base=Math.max(0,...S.matches.filter(m=>m.stage==='group').map(m=>+(String(m.time).match(/\d+/)||[0])[0]));
+  const byR={};all.forEach(m=>(byR[m.round]=byR[m.round]||[]).push(m));
+  Object.keys(byR).map(Number).sort((a,b)=>a-b).forEach(rd=>{
+    const ms=byR[rd];
+    ms.forEach((m,j)=>{m.court='Lapangan '+(j%2+1);m.time='Sesi '+(base+1+Math.floor(j/2));});
+    base+=Math.ceil(ms.length/2);
+    const fin=ms.find(m=>m.label==='Final'),th=ms.find(m=>m.label==='Perebutan Juara 3');
+    if(fin&&th){fin.court='Lapangan 1';th.court='Lapangan 2';fin.time=th.time;}
+  });
+  all.forEach(m=>m.order=order++);
+  for(const m of all)await setDoc('matches/'+m.id,m);
+  toast('Bagan gugur dibuat ('+all.length+' pertandingan).');
+}
+async function clearMatches(){for(const m of S.matches.slice())await delDoc('matches/'+m.id);}
+
+/* ---------- rendering pieces ---------- */
+function setCell(s,side){
+  const mine=side==='A'?s.a:s.b,other=side==='A'?s.b:s.a;
+  const win=mine>other;
+  const sup=(s.tb&&mine<other)?'<sup>'+Math.min(s.tb[0],s.tb[1])+'</sup>':'';
+  return '<span class="cell'+(win?' w':'')+'">'+mine+sup+'</span>';
+}
+function scoreRows(m,big){
+  const sd=sides(m),sc=getScore(m);
+  const row=(side)=>{
+    const s=side==='A'?sd.A:sd.B;
+    const won=sc.done&&((side==='A')===(sc.wa>sc.wb));
+    let cells=sc.sets.map(x=>setCell(x,side)).join('');
+    if(sc.cur&&sc.started){
+      const g=side==='A'?sc.cur.ga:sc.cur.gb;
+      cells+='<span class="cell cur">'+g+'</span><span class="cell pt">'+(side==='A'?sc.pts[0]:sc.pts[1])+'</span>';
+    }
+    return '<div class="row'+(won?' win':'')+'"><span class="nm'+(s.team?'':' ph')+'">'+esc(nameOf(s))+'</span>'+cells+'</div>';
+  };
+  return '<div class="'+(big?'big':'')+'">'+row('A')+row('B')+'</div>';
+}
+const BADGE={live:'<span class="badge live">LIVE</span>',done:'<span class="badge done">SELESAI</span>',sched:'<span class="badge">TERJADWAL</span>'};
+function matchCard(m){
+  const meta=[m.time,m.court].filter(Boolean).map(esc).join(' · ');
+  return '<div class="card mc" role="button" tabindex="0" data-match="'+esc(m.id)+'"><div class="mc-h"><span>'+esc(m.label)+'</span>'+BADGE[statusOf(m)]+'</div>'+scoreRows(m,false)+(meta?'<div class="meta">'+meta+'</div>':'')+'</div>';
+}
+const byOrder=(a,b)=>a.order-b.order;
+function champion(){
+  const f=S.matches.find(m=>m.stage==='ko'&&m.label==='Final');if(!f)return null;
+  const sc=getScore(f);if(!sc.done)return null;
+  const r=resolve({t:'win',m:f.id});return r.team||null;
+}
+
+/* ---------- views ---------- */
+function vHome(){
+  if(!S.teams.length)return '<div class="empty">Belum ada data turnamen.'+(S.admin?' Buka tab <b>Atur</b> untuk menambahkan tim.':' Panitia dapat mengaktifkan Mode Panitia untuk mengatur tim dan jadwal.')+'</div>';
+  const ms=S.matches.slice().sort(byOrder);
+  const live=ms.filter(m=>statusOf(m)==='live');
+  const next=ms.filter(m=>statusOf(m)==='sched'&&sides(m).A.team&&sides(m).B.team).slice(0,4);
+  const done=ms.filter(m=>statusOf(m)==='done').reverse().slice(0,4);
+  const ch=champion();
+  let h='';
+  if(ch)h+='<div class="champ"><small>Juara</small><div>'+esc(ch.name)+'</div></div>';
+  h+='<h2>Sedang berlangsung</h2>'+(live.length?'<div class="grid">'+live.map(matchCard).join('')+'</div>':'<div class="empty">Belum ada pertandingan yang sedang berlangsung.</div>');
+  h+='<h2>Berikutnya</h2>'+(next.length?'<div class="grid">'+next.map(matchCard).join('')+'</div>':'<div class="empty">Tidak ada pertandingan terjadwal.</div>');
+  if(done.length)h+='<h2>Hasil terbaru</h2><div class="grid">'+done.map(matchCard).join('')+'</div>';
+  return h;
+}
+function vTable(){
+  const st=standings(),gs=groupNames();
+  if(!gs.length)return '<div class="empty">Belum ada tim.</div>';
+  const K=+S.cfg.qual||2;
+  let h='<div class="grid">';
+  gs.forEach(g=>{
+    h+='<div class="card"><h3 style="margin:0 0 6px;font-size:16px">Grup '+esc(g)+'</h3><table><thead><tr><th>#</th><th>Tim</th><th>M</th><th>Mn</th><th>K</th><th>Set</th><th>Game</th><th>Poin</th></tr></thead><tbody>';
+    st[g].forEach((r,i)=>{h+='<tr class="'+(i<K?'q':'')+'"><td>'+(i+1)+'</td><td>'+esc(r.team.name)+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+(r.sf-r.sa>0?'+':'')+(r.sf-r.sa)+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><b>'+r.pts+'</b></td></tr>';});
+    h+='</tbody></table></div>';
+  });
+  h+='</div><div class="note">M = main, Mn = menang, K = kalah. Menang = 2 poin. Urutan: poin, selisih set, selisih game. Garis hijau menandai tim yang lolos ke babak gugur.</div>';
+  return h;
+}
+function vSched(){
+  if(!S.matches.length)return '<div class="empty">Jadwal belum dibuat.</div>';
+  const opts=[['all','Semua']].concat(groupNames().map(g=>['g'+g,'Grup '+g]),[['ko','Babak gugur'],['live','Live'],['done','Selesai']]);
+  let h='<div class="chips">'+opts.map(o=>'<button class="chip'+(S.filter===o[0]?' on':'')+'" data-filter="'+esc(o[0])+'">'+esc(o[1])+'</button>').join('')+'</div>';
+  const f=S.filter;
+  const ms=S.matches.slice().sort(byOrder).filter(m=>f==='all'||(f==='ko'&&m.stage==='ko')||(f.charAt(0)==='g'&&m.stage==='group'&&m.group===f.slice(1))||(f==='live'&&statusOf(m)==='live')||(f==='done'&&statusOf(m)==='done'));
+  return h+(ms.length?'<div class="grid">'+ms.map(matchCard).join('')+'</div>':'<div class="empty">Tidak ada pertandingan.</div>');
+}
+function vBracket(){
+  const ko=S.matches.filter(m=>m.stage==='ko');
+  if(!ko.length)return '<div class="empty">Bagan gugur akan muncul setelah panitia membuatnya.</div>';
+  const rounds={};ko.forEach(m=>{(rounds[m.round]=rounds[m.round]||[]).push(m);});
+  const keys=Object.keys(rounds).map(Number).sort((a,b)=>a-b);
+  let h='<div class="bracket">';
+  keys.forEach(r=>{
+    const ms=rounds[r].sort((a,b)=>a.order-b.order);
+    const title=ms.length===1&&ms[0].label==='Final'?'Final':(ms.some(m=>m.label.indexOf('Final')===0&&m.label!=='Final')?ms[0].label.replace(/ \d+$/,''):(ms.length&&ms[0].label.replace(/ \d+$/,'')));
+    h+='<div class="bcol"><h3>'+esc(r===keys[keys.length-1]?'Final':title)+'</h3>'+ms.map(matchCard).join('')+'</div>';
+  });
+  return h+'</div>';
+}
+function vScreen(){
+  const ms=S.matches.slice().sort(byOrder);
+  let courts=[...new Set(ms.map(m=>m.court).filter(Boolean))].sort();
+  if(!courts.length)courts=['Lapangan 1','Lapangan 2'];
+  const ok=m=>{const d=sides(m);return d.A.team&&d.B.team;};
+  const panel=c=>{
+    const mine=ms.filter(m=>m.court===c);
+    const live=mine.find(m=>statusOf(m)==='live');
+    const nexts=mine.filter(m=>statusOf(m)==='sched'&&ok(m));
+    const last=mine.filter(m=>statusOf(m)==='done').pop();
+    const m=live||nexts[0]||last;
+    if(!m)return '<div class="pan"><div class="ph1"><b>'+esc(c)+'</b></div><div class="empty">Belum ada pertandingan di lapangan ini.</div></div>';
+    const st=statusOf(m);
+    const nx=live?nexts[0]:nexts[1];
+    return '<div class="pan'+(st==='live'?' lv':'')+'"><div class="ph1"><b>'+esc(c)+'</b><span>'+esc(m.label)+(m.time?' · '+esc(m.time):'')+' '+BADGE[st]+'</span></div><div class="tv">'+scoreRows(m,true)+'</div>'
+      +(nx?'<div class="nx">Berikutnya: '+esc(nameOf(sides(nx).A))+' vs '+esc(nameOf(sides(nx).B))+'</div>':'')+'</div>';
+  };
+  if(!S.matches.length)return '<div class="empty">Jadwal belum dibuat.</div>';
+  return '<div class="btns"><button class="btn sec" data-act="fs">Layar penuh</button></div><div class="scr">'+courts.map(panel).join('')+'</div>';
+}
+function vSet(){
+  return '<div class="card"><h3 style="margin:0 0 6px">Pengaturan turnamen</h3>'
+  +'<label class="f" for="cName">Nama turnamen</label><input type="text" id="cName" value="'+esc(S.cfg.name)+'">'
+  +'<div class="inline" style="margin-top:12px"><label><input type="checkbox" id="cGold"'+(S.cfg.golden?' checked':'')+'> Golden point (deuce langsung penentu)</label>'
+  +'<label><input type="checkbox" id="cThird"'+(S.cfg.third?' checked':'')+'> Perebutan juara 3</label></div>'
+  +'<label class="f" for="cQual">Lolos per grup ke babak gugur</label><select id="cQual"><option value="1">1 tim</option><option value="2">2 tim</option><option value="4">4 tim</option></select>'
+  +'<label class="f" for="cSets">Format pertandingan</label><select id="cSets"><option value="1">1 set per pertandingan</option><option value="3">Best of 3 set</option></select>'
+  +'</div>'
+  +'<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Tim / pasangan</h3>'
+  +'<label class="f" for="bulk">Tambah tim, satu per baris dengan format <b>Grup: Nama pasangan</b></label>'
+  +'<textarea id="bulk" placeholder="A: Budi / Andi&#10;A: Citra / Dewi&#10;B: Eko / Fajar&#10;B: Gita / Hana"></textarea>'
+  +'<div class="btns"><button class="btn" data-act="addTeams">Tambah tim</button></div>'
+  +'<div id="teamList" class="tl"></div></div>'
+  +'<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">Jadwal & bagan</h3>'
+  +'<div class="btns"><button class="btn" data-act="genGroup">1. Buat jadwal grup</button><button class="btn" data-act="genKO">2. Buat bagan gugur</button></div>'
+  +'<div class="note">Langkah 2 dilakukan setelah babak grup selesai atau kapan saja; peserta bagan terisi otomatis dari klasemen begitu semua pertandingan grup selesai.</div>'
+  +'<div class="btns"><button class="btn dan" data-act="wipeMatches">Hapus semua jadwal & skor</button><button class="btn dan" data-act="wipeAll">Hapus semua data</button></div>'
+  +'<div class="btns"><button class="btn sec" data-act="exp">Ekspor data (.json)</button><button class="btn sec" data-act="imp">Impor data</button><input type="file" id="impF" accept=".json,application/json" hidden></div><div class="note">Data hanya tersimpan di browser perangkat ini. Pakai ekspor/impor untuk memindahkan atau mencadangkan data.</div>'
+  +'<div id="stat" class="note"></div></div>';
+}
+function updSetDyn(){
+  const tl=$('#teamList');if(!tl)return;
+  const gs=groupNames();
+  tl.innerHTML=gs.length?gs.map(g=>'<div style="width:100%"><div class="note" style="margin:8px 0 4px">Grup '+esc(g)+'</div><div class="tl">'+S.teams.filter(t=>t.group===g).map(t=>'<span class="tag">'+esc(t.name)+'<button aria-label="Hapus '+esc(t.name)+'" data-del="'+esc(t.id)+'">&times;</button></span>').join('')+'</div></div>').join(''):'<div class="note">Belum ada tim.</div>';
+  const q=$('#cQual');if(q&&document.activeElement!==q)q.value=String(S.cfg.qual||2);
+  const ss=$('#cSets');if(ss&&document.activeElement!==ss)ss.value=String(S.cfg.sets===3?3:1);
+  const st=$('#stat');if(st)st.textContent=S.teams.length+' tim · '+gs.length+' grup · '+S.matches.length+' pertandingan';
+}
+
+/* ---------- main render ---------- */
+const TABS=[['home','Beranda'],['table','Klasemen'],['sched','Jadwal'],['bracket','Bagan'],['screen','Layar']];
+function refresh(){
+  const t=S.cfg.name||'Padel Tournament';$('#title').textContent=t;document.title=t;
+  $('#dot').className='dot'+(S.db?'':' off');
+  $('#subtxt').textContent=S.err||'Mode offline · data tersimpan di perangkat ini';
+  const mb=$('#modeBtn');mb.className='mode'+(S.admin?' on':'');mb.setAttribute('aria-checked',S.admin);
+  const tabs=TABS.concat(S.admin?[['set','Atur']]:[]);
+  if(!tabs.some(x=>x[0]===S.tab))S.tab='home';
+  $('#nav').innerHTML=tabs.map(x=>'<button data-tab="'+x[0]+'" class="'+(S.tab===x[0]?'on':'')+'">'+x[1]+'</button>').join('');
+  const v=$('#view');
+  if(!Object.keys(S.loaded).length||Object.keys(S.loaded).length<3){v.innerHTML='<div class="empty">'+esc(S.err||'Memuat data…')+'</div>';return;}
+  if(S.tab==='set'){
+    if(!S.setBuilt){v.innerHTML=vSet();S.setBuilt=true;}
+    updSetDyn();
+  }else{
+    S.setBuilt=false;
+    v.innerHTML=({home:vHome,table:vTable,sched:vSched,bracket:vBracket,screen:vScreen})[S.tab]();
+  }
+  if(S.openId)refreshModal();
+}
+
+/* ---------- match modal ---------- */
+function openMatch(id){
+  const m=S.mmap[id];if(!m)return;
+  S.openId=id;
+  const el=$('#modal');
+  const man=m.manual||[];
+  const rowsMan=(need()===1?[0]:[0,1,2]).map(i=>{const s=man[i]||{};const tb=s.tb||[];return '<div class="setrow"><span>Set '+(i+1)+'</span><input type="text" inputmode="numeric" id="ma'+i+'" value="'+(s.a!=null?s.a:'')+'" aria-label="Game tim A set '+(i+1)+'"><input type="text" inputmode="numeric" id="mb'+i+'" value="'+(s.b!=null?s.b:'')+'" aria-label="Game tim B set '+(i+1)+'"><input type="text" inputmode="numeric" id="ta'+i+'" value="'+(tb[0]!=null?tb[0]:'')+'" placeholder="TB A" aria-label="Poin tie-break A set '+(i+1)+'"><input type="text" inputmode="numeric" id="tb'+i+'" value="'+(tb[1]!=null?tb[1]:'')+'" placeholder="TB B" aria-label="Poin tie-break B set '+(i+1)+'"></div>';}).join('');
+  el.innerHTML='<div class="sheet"><div class="sh-h"><div><div style="font-weight:700">'+esc(m.label)+'</div></div><button class="btn sec" data-act="close">Tutup</button></div>'
+   +'<div id="mScore"></div><div id="mLive"></div>'
+   +(S.admin?'<details><summary>Input skor manual per set</summary><div class="note">Isi game tiap set (mis. 6 dan 4, atau 7 dan 6 dengan poin tie-break). Menyimpan akan menggantikan hitungan poin langsung.</div>'+rowsMan+'<div id="manErr" class="err"></div><div class="btns"><button class="btn" data-act="saveManual">Simpan skor manual</button></div></details>'
+   +'<details><summary>Lapangan & waktu</summary><label class="f" for="iCourt">Lapangan</label><input type="text" id="iCourt" value="'+esc(m.court||'')+'"><label class="f" for="iTime">Waktu (mis. Sab 09.00)</label><input type="text" id="iTime" value="'+esc(m.time||'')+'"><div class="btns"><button class="btn" data-act="saveInfo">Simpan</button></div></details>'
+   +'<details><summary>Reset</summary><div class="btns"><button class="btn dan" data-act="resetScore">Reset skor pertandingan ini</button></div></details>':'<div class="note">Mode Panitia diperlukan untuk menginput skor.</div>')
+   +'</div>';
+  el.classList.add('open');
+  refreshModal();
+}
+function refreshModal(){
+  const m=S.mmap[S.openId];if(!m){closeModal();return;}
+  const sd=sides(m),sc=getScore(m),playable=sd.A.team&&sd.B.team;
+  const ms=$('#mScore');if(!ms)return;
+  let info='';
+  if(sc.cur){info='<div class="note">'+(sc.cur.tb?'Tie-break berlangsung':'Game berlangsung'+(S.cfg.golden?' (golden point)':''))+'</div>';}
+  if(sc.done){const w=sc.wa>sc.wb?sd.A:sd.B;info='<div class="note">Pemenang: <b style="color:var(--acc)">'+esc(nameOf(w))+'</b></div>';}
+  ms.innerHTML=scoreRows(m,true)+info;
+  const lv=$('#mLive');
+  if(S.admin&&lv){
+    if(!playable)lv.innerHTML='<div class="note">Menunggu peserta ditentukan.</div>';
+    else lv.innerHTML='<div class="scorebtns"><button class="btn" data-act="pa"'+(sc.done?' disabled':'')+'>+ Poin<br>'+esc(nameOf(sd.A))+'</button><button class="btn" data-act="pb"'+(sc.done?' disabled':'')+'>+ Poin<br>'+esc(nameOf(sd.B))+'</button></div><div class="btns"><button class="btn sec" data-act="undo"'+((m.pts&&m.pts.length&&!m.manual)?'':' disabled')+'>Undo poin terakhir</button></div>';
+  }
+}
+function closeModal(){S.openId=null;const el=$('#modal');el.classList.remove('open');el.innerHTML='';}
+function validSet(a,b){
+  if(!Number.isInteger(a)||!Number.isInteger(b))return false;
+  const hi=Math.max(a,b),lo=Math.min(a,b);
+  return (hi===6&&lo<=4)||(hi===7&&(lo===5||lo===6));
+}
+function saveManual(){
+  const err=$('#manErr');err.textContent='';
+  const sets=[];
+  const maxS=need()===1?1:3;for(let i=0;i<maxS;i++){
+    const a=$('#ma'+i).value.trim(),b=$('#mb'+i).value.trim();
+    if(a===''&&b==='')continue;
+    const A=Number(a),B=Number(b);
+    if(!validSet(A,B)){err.textContent='Set '+(i+1)+' tidak valid. Skor set yang sah: 6-0 sampai 6-4, 7-5, atau 7-6.';return;}
+    const ta=$('#ta'+i).value.trim(),tb=$('#tb'+i).value.trim();
+    const s={a:A,b:B,tb:null};
+    if(Math.max(A,B)===7&&Math.min(A,B)===6&&ta!==''&&tb!==''&&Number.isInteger(Number(ta))&&Number.isInteger(Number(tb)))s.tb=[Number(ta),Number(tb)];
+    sets.push(s);
+  }
+  if(sets.length<need()){err.textContent='Skor belum lengkap.';return;}
+  let wa=0,wb=0;
+  for(let i=0;i<sets.length;i++){
+    if(wa>=need()||wb>=need()){err.textContent='Set '+(i+1)+' tidak perlu diisi: pertandingan sudah ditentukan.';return;}
+    if(sets[i].a>sets[i].b)wa++;else wb++;
+  }
+  if(wa<need()&&wb<need()){err.textContent='Pertandingan belum selesai: salah satu tim harus memenangkan '+need()+' set.';return;}
+  updMatch(S.openId,{manual:sets,pts:''});toast('Skor tersimpan.');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-tab],[data-match],[data-filter],[data-act],[data-del]');
+  if(!t)return;
+  if(t.dataset.tab){S.tab=t.dataset.tab;refresh();window.scrollTo(0,0);return;}
+  if(t.dataset.filter){S.filter=t.dataset.filter;refresh();return;}
+  if(t.dataset.match){openMatch(t.dataset.match);return;}
+  if(t.dataset.del){
+    const tm=S.tmap[t.dataset.del];if(!tm)return;
+    if(S.matches.some(m=>m.stage==='group')&&!(await ask('Menghapus "'+tm.name+'" saat jadwal sudah ada akan membuat jadwal tidak sinkron. Hapus tim ini dan buat ulang jadwal setelahnya?','Hapus tim')))return;
+    await delDoc('teams/'+tm.id);return;
+  }
+  const a=t.dataset.act,id=S.openId,m=id&&S.mmap[id];
+  if(a==='exp'){const b=new Blob([JSON.stringify(S.db._dump(),null,1)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='data-turnamen-padel.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return;}
+  if(a==='imp'){const f=$('#impF');if(f)f.click();return;}
+  if(a==='fs'){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(_){toast('Layar penuh tidak tersedia di perangkat ini.');}return;}
+  if(a==='close'){closeModal();return;}
+  if(a==='pa'||a==='pb'){if(m&&!m.manual){const sc=getScore(m);if(!sc.done)updMatch(id,{pts:(m.pts||'')+(a==='pa'?'A':'B')});}else if(m){toast('Skor ini diisi manual. Reset dulu untuk memakai hitungan poin.');}return;}
+  if(a==='undo'){if(m&&m.pts)updMatch(id,{pts:m.pts.slice(0,-1)});return;}
+  if(a==='saveManual'){saveManual();return;}
+  if(a==='saveInfo'){updMatch(id,{court:$('#iCourt').value.trim(),time:$('#iTime').value.trim()});toast('Tersimpan.');return;}
+  if(a==='resetScore'){if(await ask('Reset seluruh skor pertandingan ini?','Reset')){updMatch(id,{pts:'',manual:null});openMatch(id);}return;}
+  if(a==='addTeams'){
+    const lines=$('#bulk').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    const add=[],bad=[];
+    lines.forEach((l,li)=>{const i=l.indexOf(':');if(i<1||!l.slice(i+1).trim()){bad.push(l);return;}add.push({id:uid(),n:Date.now()*100+li,group:l.slice(0,i).trim().toUpperCase(),name:l.slice(i+1).trim()});});
+    if(bad.length){toast('Format salah di baris: "'+bad[0]+'". Gunakan Grup: Nama pasangan.');return;}
+    if(!add.length){toast('Isi daftar tim dulu.');return;}
+    for(const x of add)await setDoc('teams/'+x.id,x);
+    $('#bulk').value='';toast(add.length+' tim ditambahkan.');return;
+  }
+  if(a==='genGroup'){await genGroup();return;}
+  if(a==='genKO'){await genKO();return;}
+  if(a==='wipeMatches'){if(await ask('Hapus semua jadwal, bagan, dan skor? Daftar tim tetap ada.','Hapus')){await clearMatches();toast('Jadwal dihapus.');}return;}
+  if(a==='wipeAll'){if(await ask('Hapus SEMUA data: tim, jadwal, bagan, dan skor? Tindakan ini tidak bisa dibatalkan.','Hapus semua')){await clearMatches();for(const x of S.teams.slice())await delDoc('teams/'+x.id);toast('Semua data dihapus.');}return;}
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.mc')){e.preventDefault();e.target.click();}
+  if(e.key==='Enter'&&e.target.id==='modeBtn')e.target.click();
+  if(e.key==='Escape'&&S.openId)closeModal();
+});
+document.addEventListener('fullscreenchange',()=>document.body.classList.toggle('fs',!!document.fullscreenElement));
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+$('#modeBtn').addEventListener('click',()=>{S.admin=!S.admin;S.setBuilt=false;if(S.openId)openMatch(S.openId);refresh();});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='impF'||!e.target.files[0])return;
+  const r=new FileReader();
+  r.onload=async()=>{try{const o=JSON.parse(r.result);if(typeof o!=='object'||!o||Array.isArray(o))throw 0;if(await ask('Data yang ada di perangkat ini akan diganti dengan isi file. Lanjutkan?','Impor')){S.db._restore(o);toast('Data diimpor.');}}catch(_){toast('File tidak valid.');}};
+  r.readAsText(e.target.files[0]);e.target.value='';
+});
+document.addEventListener('change',async e=>{
+  const id=e.target.id;if(!['cName','cGold','cThird','cQual','cSets'].includes(id))return;
+  const c=Object.assign({},S.cfg);
+  if(id==='cName')c.name=e.target.value.trim()||'Padel Tournament';
+  if(id==='cGold')c.golden=e.target.checked;
+  if(id==='cThird')c.third=e.target.checked;
+  if(id==='cQual')c.qual=+e.target.value;
+  if(id==='cSets')c.sets=+e.target.value;
+  S.cfg=c;refresh();
+  await setDoc('config/main',c);
+});
+
+
+/* ---------- penyimpanan lokal (mode offline) ---------- */
+function localDB(){
+  const KEY='padel-tournament-db-v1';let mem={};
+  const load=()=>{try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):{};}catch(_){return mem;}};
+  const save=d=>{mem=d;try{localStorage.setItem(KEY,JSON.stringify(d));}catch(_){}};
+  const subs=[];const notify=()=>subs.forEach(f=>f());
+  window.addEventListener('storage',e=>{if(e.key===KEY)notify();});
+  const sd=(id,d)=>({id,exists:d!=null,data:()=>d});
+  return {
+    _dump:()=>load(),
+    _restore:o=>{save(o);notify();},
+    collection(n){return {onSnapshot(cb){const f=()=>{const d=load()[n]||{};cb({docs:Object.keys(d).map(id=>({id,data:()=>d[id]}))});};subs.push(f);setTimeout(f,0);}};},
+    doc(path){const p=path.split('/'),c=p[0],id=p[1];return {
+      async get(){return sd(id,(load()[c]||{})[id]);},
+      async set(v){const a=load();(a[c]=a[c]||{})[id]=JSON.parse(JSON.stringify(v));save(a);notify();},
+      async update(v){const a=load();const cur=(a[c]||{})[id];if(!cur)throw new Error('dokumen tidak ada');Object.assign(cur,JSON.parse(JSON.stringify(v)));save(a);notify();},
+      async delete(){const a=load();if(a[c])delete a[c][id];save(a);notify();},
+      onSnapshot(cb){const f=()=>cb(sd(id,(load()[c]||{})[id]));subs.push(f);setTimeout(f,0);}
+    };}
+  };
+}
+
+/* ---------- start ---------- */
+function mark(k){S.loaded[k]=1;refresh();}
+async function start(){
+  refresh();
+  const timer=setTimeout(()=>{if(Object.keys(S.loaded).length<3){S.err='Data belum termuat. Pastikan Anda sudah masuk ke akun Claude lalu muat ulang halaman.';refresh();}},10000);
+  let db=null;db=localDB();S.local=true;
+  if(!db){clearTimeout(timer);S.err='Masuk ke akun Claude untuk melihat dashboard ini.';refresh();return;}
+  S.db=db;
+  const onErr=e=>{S.err='Gagal memuat data.';console.warn(e);refresh();};
+  db.collection('teams').onSnapshot(s=>{
+    S.teams=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.n||0)-(b.n||0)||String(a.name).localeCompare(String(b.name)));S.tmap={};S.teams.forEach(t=>S.tmap[t.id]=t);mark('t');
+  },onErr);
+  db.collection('matches').onSnapshot(s=>{
+    S.matches=s.docs.map(d=>Object.assign({id:d.id},d.data()));S.mmap={};S.matches.forEach(m=>S.mmap[m.id]=m);mark('m');
+  },onErr);
+  db.doc('config/main').onSnapshot(s=>{
+    if(s.exists)S.cfg=Object.assign({name:'Media Partner Padel Tournament',golden:true,qual:2,third:false,sets:1},s.data());
+    mark('c');
+  },onErr);
+}
+start();
+})();
+</script>
+</body>
+</html>
