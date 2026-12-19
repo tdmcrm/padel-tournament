@@ -619,6 +619,7 @@ async function start(){
   refresh();
   const timer=setTimeout(()=>{if(Object.keys(S.loaded).length<3){S.err='Data belum termuat. Pastikan Anda sudah masuk ke akun Claude lalu muat ulang halaman.';refresh();}},10000);
   let db=null;db=localDB();S.local=true;
+  try{if(!localStorage.getItem('padel-seeded-v1')&&!Object.keys(db._dump()).length){db._restore({"teams":{"seed-a1":{"id":"seed-a1","n":1,"group":"A","name":"Kang Aviv / Assyfa Dira Abigail"},"seed-a2":{"id":"seed-a2","n":2,"group":"A","name":"Shofia / Yohanes Dunan"},"seed-a3":{"id":"seed-a3","n":3,"group":"A","name":"Febri Arianto / Mita Maulia"},"seed-a4":{"id":"seed-a4","n":4,"group":"A","name":"Sabrina Bintang Amalia Tusyifa / M Henra Dharmawan, S.E."},"seed-b5":{"id":"seed-b5","n":5,"group":"B","name":"Bro Gilang / Bintang Puji Anggraini"},"seed-b6":{"id":"seed-b6","n":6,"group":"B","name":"Wayan Rendi / Tika Anita Noverda"},"seed-b7":{"id":"seed-b7","n":7,"group":"B","name":"Alfusori / Desmiati"},"seed-b8":{"id":"seed-b8","n":8,"group":"B","name":"Ihan Apriadi / Zalfa"}},"config":{"main":{"name":"Media Partner Padel Tournament","golden":true,"qual":2,"third":false,"sets":1}}});localStorage.setItem('padel-seeded-v1','1');}}catch(_){}
   if(!db){clearTimeout(timer);S.err='Masuk ke akun Claude untuk melihat dashboard ini.';refresh();return;}
   S.db=db;
   const onErr=e=>{S.err='Gagal memuat data.';console.warn(e);refresh();};
